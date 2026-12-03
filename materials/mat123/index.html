@@ -26,6 +26,11 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.1rem,5vw,4rem);
 .empty{color:var(--muted);padding:12px 2px;line-height:1.5}
 .notice{margin-top:22px;color:#a9c2df;font-size:.92rem}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:26px 16px 50px}.hero{padding:25px 20px;border-radius:22px}}
+.exam-folder{border:1px solid var(--line);border-radius:13px;background:rgba(25,67,104,.72);overflow:hidden}
+.exam-folder summary{list-style:none;cursor:pointer;padding:15px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800}
+.exam-folder summary::-webkit-details-marker{display:none}
+.folder-arrow{color:var(--cyan);font-size:22px}.exam-folder[open] .folder-arrow{transform:rotate(180deg)}
+#solution-files{padding:0 12px 12px}#solution-files .filelink{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -58,7 +63,7 @@ data-tr="Bu dersin tüm korumalı materyalleri bu sayfada toplanmıştır. Açı
 <span class="label" data-en="Exercise Sheet 2" data-tr="Alıştırma Föyü 2">Exercise Sheet 2</span><span class="pdf">PDF ↗</span></a><a class="filelink" href="exercise_sheet_3.pdf" target="_blank" rel="noopener">
 <span class="label" data-en="Exercise Sheet 3 — Applications of Differentiation" data-tr="Alıştırma Föyü 3 — Türev Uygulamaları">Exercise Sheet 3 — Applications of Differentiation</span><span class="pdf">PDF ↗</span></a><a class="filelink" href="exercise_sheet_4.pdf" target="_blank" rel="noopener">
 <span class="label" data-en="Exercise Sheet 4 — Integrals" data-tr="Alıştırma Föyü 4 — İntegraller">Exercise Sheet 4 — Integrals</span><span class="pdf">PDF ↗</span></a><a class="filelink" href="exercise_sheet_5.pdf" target="_blank" rel="noopener">
-<span class="label" data-en="Exercise Sheet 5 — Sequences &amp; Series" data-tr="Alıştırma Föyü 5 — Diziler ve Seriler">Exercise Sheet 5 — Sequences &amp; Series</span><span class="pdf">PDF ↗</span></a></section><section class="group"><h2 data-en="Exams" data-tr="Sınavlar">Exams</h2><div class="empty" data-en="Exam files will be added here later." data-tr="Sınav dosyaları daha sonra buraya eklenecektir.">Exam files will be added here later.</div></section><section class="group"><h2 data-en="Assignments" data-tr="Ödevler">Assignments</h2><div class="empty" data-en="Assignment files will be added here later." data-tr="Ödev dosyaları daha sonra buraya eklenecektir.">Assignment files will be added here later.</div></section><section class="group"><h2 data-en="Announcements" data-tr="Duyurular">Announcements</h2><div class="empty" data-en="Course announcements will be added here when needed." data-tr="Ders duyuruları gerektiğinde buraya eklenecektir.">Course announcements will be added here when needed.</div></section>
+<span class="label" data-en="Exercise Sheet 5 — Sequences &amp; Series" data-tr="Alıştırma Föyü 5 — Diziler ve Seriler">Exercise Sheet 5 — Sequences &amp; Series</span><span class="pdf">PDF ↗</span></a></section><section class="group"><h2 data-en="Exams" data-tr="Sınavlar">Exams</h2><details class="exam-folder"><summary><span data-en="📁 Exam Solution Keys – 2026–2027" data-tr="📁 Sınav Cevap Anahtarları – 2026–2027">📁 Exam Solution Keys – 2026–2027</span><span class="folder-arrow" aria-hidden="true">⌄</span></summary><div id="solution-files" aria-live="polite"><div class="empty" data-en="Loading files…" data-tr="Dosyalar yükleniyor…">Loading files…</div></div></details></section><section class="group"><h2 data-en="Assignments" data-tr="Ödevler">Assignments</h2><div class="empty" data-en="Assignment files will be added here later." data-tr="Ödev dosyaları daha sonra buraya eklenecektir.">Assignment files will be added here later.</div></section><section class="group"><h2 data-en="Announcements" data-tr="Duyurular">Announcements</h2><div class="empty" data-en="Course announcements will be added here when needed." data-tr="Ders duyuruları gerektiğinde buraya eklenecektir.">Course announcements will be added here when needed.</div></section>
 </main>
 <div class="notice" data-en="This page and the files linked from it are protected by the course password."
 data-tr="Bu sayfa ve buradan açılan dosyalar ders şifresiyle korunmaktadır.">This page and the files linked from it are protected by the course password.</div>
@@ -70,6 +75,23 @@ function setLang(lang){
   document.querySelectorAll('[data-en][data-tr]').forEach(el=>{el.textContent=el.dataset[lang];});
 }
 setLang(localStorage.getItem('derya-lang')||'tr');
+async function populateSolutionKeys(){
+ const container=document.getElementById('solution-files');
+ const folder='exam_solution_keys_2026_2027';
+ function note(en,tr){const el=document.createElement('div');el.className='empty';el.dataset.en=en;el.dataset.tr=tr;container.replaceChildren(el);}
+ try{
+  const response=await fetch('https://api.github.com/repos/deryaaltintan/deryaaltintan-website/contents/materials/mat123/'+folder+'?ref=main',{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+  if(response.status===404){note('No solution keys uploaded yet.','Henüz cevap anahtarı yüklenmedi.');return;}
+  if(!response.ok)throw new Error('Listing unavailable');
+  const items=await response.json();
+  const files=items.filter(f=>f.type==='file' && /\.pdf$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
+  if(!files.length){note('No solution keys uploaded yet.','Henüz cevap anahtarı yüklenmedi.');return;}
+  container.replaceChildren();
+  for(const file of files){const a=document.createElement('a');a.className='filelink';a.href='./'+folder+'/'+encodeURIComponent(file.name);a.target='_blank';a.rel='noopener';const name=document.createElement('span');name.textContent=file.name;const ext=document.createElement('span');ext.className='pdf';ext.textContent='PDF ↗';a.append(name,ext);container.appendChild(a);}
+ }catch(e){note('File list could not be loaded. Please refresh the page.','Dosya listesi yüklenemedi. Lütfen sayfayı yenileyin.');}
+ finally{setLang(localStorage.getItem('derya-lang')||'tr');}
+}
+populateSolutionKeys();
 </script>
 </body>
 </html>
